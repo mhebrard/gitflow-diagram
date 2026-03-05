@@ -128,7 +128,9 @@ stepsData.push(createNextState(stepsData[11], "Step 12: Merge to Dev", "Existing
 }));
 
 // Rendering Engine
-let currentStep = 0;
+let currentStep = -1;
+let isAnimating = false;
+
 const pathsLayer = document.getElementById('paths-layer');
 const commitsLayer = document.getElementById('commits-layer');
 const labelsLayer = document.getElementById('labels-layer');
@@ -138,6 +140,10 @@ const descEl = document.getElementById('step-description');
 const currentStepEl = document.getElementById('current-step');
 const prevBtn = document.getElementById('prev-btn');
 const nextBtn = document.getElementById('next-btn');
+
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
 
 function getPathD(from, to) {
     const startX = from.x * config.cellW;
@@ -153,15 +159,35 @@ function getPathD(from, to) {
     return `M ${startX} ${startY} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${endX} ${endY}`;
 }
 
-function renderState(stateIndex) {
-    const state = stepsData[stateIndex];
+function computeDiff(oldState, newState) {
+    if (!oldState) {
+        return {
+            addedC: newState.commits, removedC: [], keptC: [],
+            addedP: newState.paths, removedP: [], keptP: [],
+            addedT: newState.tags, removedT: [], keptT: []
+        };
+    }
+    const oldC = new Map(oldState.commits.map(c => [c.id, c]));
+    const newC = new Map(newState.commits.map(c => [c.id, c]));
+    const oldP = new Map(oldState.paths.map(p => [p.id, p]));
+    const newP = new Map(newState.paths.map(p => [p.id, p]));
+    const oldT = new Map(oldState.tags.map(t => [t.id, t]));
+    const newT = new Map(newState.tags.map(t => [t.id, t]));
 
-    // Update texts
-    titleEl.textContent = state.title;
-    descEl.textContent = state.description;
-    currentStepEl.textContent = stateIndex;
+    return {
+        addedC: [...newC.values()].filter(c => !oldC.has(c.id)),
+        removedC: [...oldC.values()].filter(c => !newC.has(c.id)),
+        keptC: [...newC.values()].filter(c => oldC.has(c.id)),
+        addedP: [...newP.values()].filter(p => !oldP.has(p.id)),
+        removedP: [...oldP.values()].filter(p => !newP.has(p.id)),
+        keptP: [...newP.values()].filter(p => oldP.has(p.id)),
+        addedT: [...newT.values()].filter(t => !oldT.has(t.id)),
+        removedT: [...oldT.values()].filter(t => !newT.has(t.id)),
+        keptT: [...newT.values()].filter(t => oldT.has(t.id))
+    };
+}
 
-    // Calculate Grid Extremes for Guidelines
+function updateGuidelines(state) {
     let maxY = 0;
     state.commits.forEach(c => {
         if (c.y > maxY) maxY = c.y;
@@ -170,11 +196,11 @@ function renderState(stateIndex) {
     const activeBranches = new Map();
     state.commits.forEach(c => {
         if (!activeBranches.has(c.branch)) activeBranches.set(c.branch, c.x);
-        else if (c.y > maxY) activeBranches.set(c.branch, c.x); // Keep track of latest X. Actually, just take latest X seen.
+        else if (c.y > maxY) activeBranches.set(c.branch, c.x);
     });
-    // Let's accurately get the current X of each active branch in this step:
+    // Ensure we track latest X
     state.commits.sort((a, b) => b.y - a.y).forEach(c => {
-        if (!activeBranches.has(c.branch)) activeBranches.set(c.branch, c.x); // Since sorted by descending y, we grab the latest X first.
+        if (!activeBranches.has(c.branch)) activeBranches.set(c.branch, c.x);
     });
 
     const renderedGuideIds = new Set();
@@ -185,10 +211,9 @@ function renderState(stateIndex) {
         renderedGuideIds.add(idText);
 
         const pxX = x * config.cellW;
-        const startY = 1 * config.cellH - 20; // Top of diagram
+        const startY = 1 * config.cellH - 20;
         const endY = (maxY + 1) * config.cellH;
 
-        // Draw Guideline
         let lineEl = document.getElementById(idLine);
         if (!lineEl) {
             lineEl = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -202,7 +227,6 @@ function renderState(stateIndex) {
         lineEl.setAttribute('x2', pxX);
         lineEl.setAttribute('y2', endY);
 
-        // Draw Branch Label Bottom
         let textEl = document.getElementById(idText);
         if (!textEl) {
             textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -217,130 +241,220 @@ function renderState(stateIndex) {
         textEl.setAttribute('y', endY + 20);
     });
 
-    // Sync paths
-    const pathNodesMap = new Map();
-    state.commits.forEach(c => pathNodesMap.set(c.id, c));
-
-    const renderedPathIds = new Set();
-    state.paths.forEach(p => {
-        renderedPathIds.add(p.id);
-        let pathEl = document.getElementById(p.id);
-        const fromNode = pathNodesMap.get(p.from);
-        const toNode = pathNodesMap.get(p.to);
-
-        const d = getPathD(fromNode, toNode);
-
-        if (!pathEl) {
-            pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            pathEl.setAttribute('id', p.id);
-            pathEl.setAttribute('class', 'branch-line');
-            pathEl.setAttribute('stroke', p.color);
-            pathEl.setAttribute('filter', 'url(#glow-path)');
-            pathsLayer.appendChild(pathEl);
-
-            // Allow layout before setting 'd' for transition, but since it's new, set immediately then transition works going forward
-            pathEl.setAttribute('d', d);
-        } else {
-            pathEl.setAttribute('d', d);
-        }
-    });
-
-    // Sync Commits
-    const renderedCommitIds = new Set();
-    state.commits.forEach(c => {
-        renderedCommitIds.add(c.id);
-        let circleEl = document.getElementById(`circle-${c.id}`);
-        const cx = c.x * config.cellW;
-        const cy = c.y * config.cellH;
-
-        if (!circleEl) {
-            circleEl = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-            circleEl.setAttribute('id', `circle-${c.id}`);
-            circleEl.setAttribute('class', 'commit-node');
-            circleEl.setAttribute('r', '8');
-            circleEl.setAttribute('fill', config.colors[c.branch]);
-            circleEl.setAttribute('filter', 'url(#glow)');
-            commitsLayer.appendChild(circleEl);
-
-            circleEl.setAttribute('cx', cx);
-            circleEl.setAttribute('cy', cy);
-        } else {
-            circleEl.setAttribute('cx', cx);
-            circleEl.setAttribute('cy', cy);
-        }
-    });
-
-    // Sync Tags
-    const renderedTagIds = new Set();
-    state.tags.forEach(t => {
-        renderedTagIds.add(t.id);
-        let tagGroup = document.getElementById(t.id);
-        const commit = pathNodesMap.get(t.commitId);
-        const cx = commit.x * config.cellW;
-        const cy = commit.y * config.cellH;
-        const transformStr = `translate(${cx + 15}, ${cy - 10})`;
-
-        if (!tagGroup) {
-            tagGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-            tagGroup.setAttribute('id', t.id);
-            tagGroup.setAttribute('class', 'tag-group');
-
-            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-            rect.setAttribute('class', 'tag-bg');
-            rect.setAttribute('width', '50');
-            rect.setAttribute('height', '20');
-
-            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-            text.setAttribute('class', 'tag-text');
-            text.setAttribute('x', '25');
-            text.setAttribute('y', '14');
-            text.setAttribute('text-anchor', 'middle');
-            text.textContent = t.text;
-
-            tagGroup.appendChild(rect);
-            tagGroup.appendChild(text);
-            labelsLayer.appendChild(tagGroup);
-
-            tagGroup.setAttribute('transform', transformStr);
-        } else {
-            tagGroup.setAttribute('transform', transformStr);
-        }
-    });
-
-    // Cleanup removed elements (when navigating backwards)
-    Array.from(pathsLayer.children).forEach(el => {
-        if (!renderedPathIds.has(el.id)) el.remove();
-    });
-    Array.from(commitsLayer.children).forEach(el => {
-        const cId = el.id.replace('circle-', '');
-        if (!renderedCommitIds.has(cId)) el.remove();
-    });
-    Array.from(labelsLayer.children).forEach(el => {
-        if (!renderedTagIds.has(el.id)) el.remove();
-    });
     Array.from(guidelinesLayer.children).forEach(el => {
         if (!renderedGuideIds.has(el.id)) el.remove();
     });
+}
 
-    // Controls state
-    prevBtn.disabled = stateIndex === 0;
-    nextBtn.disabled = stateIndex === stepsData.length - 1;
+function updatePositions(commits, paths, tags, state) {
+    const pathNodesMap = new Map();
+    state.commits.forEach(c => pathNodesMap.set(c.id, c));
+
+    paths.forEach(p => {
+        let pathEl = document.getElementById(p.id);
+        const fromNode = pathNodesMap.get(p.from);
+        const toNode = pathNodesMap.get(p.to);
+        pathEl.setAttribute('d', getPathD(fromNode, toNode));
+    });
+
+    commits.forEach(c => {
+        let circleEl = document.getElementById(`circle-${c.id}`);
+        circleEl.setAttribute('cx', c.x * config.cellW);
+        circleEl.setAttribute('cy', c.y * config.cellH);
+    });
+
+    tags.forEach(t => {
+        let tagGroup = document.getElementById(t.id);
+        const commit = pathNodesMap.get(t.commitId);
+        tagGroup.setAttribute('transform', `translate(${commit.x * config.cellW + 15}, ${commit.y * config.cellH - 10})`);
+    });
+}
+
+function createNewItems(commits, paths, tags, state) {
+    const pathNodesMap = new Map();
+    state.commits.forEach(c => pathNodesMap.set(c.id, c));
+
+    paths.forEach(p => {
+        let pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        pathEl.setAttribute('id', p.id);
+        pathEl.setAttribute('class', 'branch-line');
+        pathEl.setAttribute('stroke', p.color);
+        pathEl.setAttribute('filter', 'url(#glow-path)');
+        const d = getPathD(pathNodesMap.get(p.from), pathNodesMap.get(p.to));
+        pathEl.setAttribute('d', d);
+        pathsLayer.appendChild(pathEl);
+
+        const len = pathEl.getTotalLength();
+        pathEl.style.transition = 'none';
+        pathEl.style.strokeDasharray = len;
+        pathEl.style.strokeDashoffset = -len;
+        void pathEl.offsetWidth; // Force reflow
+        pathEl.style.transition = '';
+    });
+
+    commits.forEach(c => {
+        let circleEl = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        circleEl.setAttribute('id', `circle-${c.id}`);
+        circleEl.setAttribute('class', 'commit-node');
+        circleEl.setAttribute('r', '8');
+        circleEl.setAttribute('fill', config.colors[c.branch]);
+        circleEl.setAttribute('filter', 'url(#glow)');
+        circleEl.setAttribute('cx', c.x * config.cellW);
+        circleEl.setAttribute('cy', c.y * config.cellH);
+        circleEl.style.opacity = '0';
+        commitsLayer.appendChild(circleEl);
+    });
+
+    tags.forEach(t => {
+        let tagGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        tagGroup.setAttribute('id', t.id);
+        tagGroup.setAttribute('class', 'tag-group');
+
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute('class', 'tag-bg');
+        rect.setAttribute('width', '50');
+        rect.setAttribute('height', '20');
+
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute('class', 'tag-text');
+        text.setAttribute('x', '25');
+        text.setAttribute('y', '14');
+        text.setAttribute('text-anchor', 'middle');
+        text.textContent = t.text;
+
+        tagGroup.appendChild(rect);
+        tagGroup.appendChild(text);
+        labelsLayer.appendChild(tagGroup);
+
+        const commit = pathNodesMap.get(t.commitId);
+        tagGroup.setAttribute('transform', `translate(${commit.x * config.cellW + 15}, ${commit.y * config.cellH - 10})`);
+        tagGroup.style.opacity = '0';
+    });
+}
+
+async function goToStep(newIndex) {
+    if (isAnimating || newIndex === currentStep) return;
+
+    isAnimating = true;
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+
+    const isForward = newIndex > currentStep;
+    const oldState = currentStep >= 0 ? stepsData[currentStep] : null;
+    const newState = stepsData[newIndex];
+
+    titleEl.textContent = newState.title;
+    descEl.textContent = newState.description;
+    currentStepEl.textContent = newIndex;
+
+    updateGuidelines(newState);
+    const diff = computeDiff(oldState, newState);
+
+    if (isForward) {
+        // Step 1: Move existing elements
+        updatePositions(diff.keptC, diff.keptP, diff.keptT, newState);
+        if (oldState) await sleep(600);
+
+        // Step 2: Draw new paths
+        createNewItems(diff.addedC, diff.addedP, diff.addedT, newState);
+        await sleep(20);
+
+        diff.addedP.forEach(p => {
+            const el = document.getElementById(p.id);
+            if (el) el.style.strokeDashoffset = '0';
+        });
+        if (diff.addedP.length > 0) {
+            await sleep(600);
+            diff.addedP.forEach(p => {
+                const el = document.getElementById(p.id);
+                if (el) { el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; }
+            });
+        }
+
+        // Step 3: Show new commits and tags
+        diff.addedC.forEach(c => {
+            const el = document.getElementById(`circle-${c.id}`);
+            if (el) el.style.opacity = '1';
+        });
+        diff.addedT.forEach(t => {
+            const el = document.getElementById(t.id);
+            if (el) el.style.opacity = '1';
+        });
+        if (diff.addedC.length > 0 || diff.addedT.length > 0) await sleep(300);
+
+    } else {
+        // Backward
+        // Step 1: Hide removed commits and tags
+        diff.removedC.forEach(c => {
+            const el = document.getElementById(`circle-${c.id}`);
+            if (el) el.style.opacity = '0';
+        });
+        diff.removedT.forEach(t => {
+            const el = document.getElementById(t.id);
+            if (el) el.style.opacity = '0';
+        });
+        if (diff.removedC.length > 0 || diff.removedT.length > 0) await sleep(300);
+
+        // Step 2: Undraw removed paths
+        diff.removedP.forEach(p => {
+            const el = document.getElementById(p.id);
+            if (el) {
+                const len = el.getTotalLength();
+                el.style.transition = 'none';
+                el.style.strokeDasharray = len;
+                el.style.strokeDashoffset = '0';
+                p._len = len;
+            }
+        });
+        document.getElementById('paths-layer').getBoundingClientRect(); // force reflow
+        await sleep(20);
+
+        diff.removedP.forEach(p => {
+            const el = document.getElementById(p.id);
+            if (el) {
+                el.style.transition = '';
+                el.style.strokeDashoffset = -p._len;
+            }
+        });
+        if (diff.removedP.length > 0) await sleep(600);
+
+        // Step 3: Remove items from DOM
+        diff.removedC.forEach(c => {
+            const el = document.getElementById(`circle-${c.id}`);
+            if (el) el.remove();
+        });
+        diff.removedP.forEach(p => {
+            const el = document.getElementById(p.id);
+            if (el) el.remove();
+        });
+        diff.removedT.forEach(t => {
+            const el = document.getElementById(t.id);
+            if (el) el.remove();
+        });
+
+        // Step 4: Move existing elements back
+        updatePositions(diff.keptC, diff.keptP, diff.keptT, newState);
+        await sleep(600);
+    }
+
+    currentStep = newIndex;
+    isAnimating = false;
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === stepsData.length - 1;
 }
 
 // Controls logic
 prevBtn.addEventListener('click', () => {
     if (currentStep > 0) {
-        currentStep--;
-        renderState(currentStep);
+        goToStep(currentStep - 1);
     }
 });
 
 nextBtn.addEventListener('click', () => {
     if (currentStep < stepsData.length - 1) {
-        currentStep++;
-        renderState(currentStep);
+        goToStep(currentStep + 1);
     }
 });
 
 // Initial Render
-renderState(currentStep);
+goToStep(0);
