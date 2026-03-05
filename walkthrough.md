@@ -17,4 +17,4 @@ I tested the app locally using an automated headless browser to iterate through 
 - CSS transitions look smooth when nodes and tags translate around the screen as the grid coordinates change.
 
 Here is a recording of the app moving through the Gitflow lifecycle step-by-step with the new vertical guidelines, bottom branch labels, and beautiful **staggered animations**:
-![Gitflow Animation Demo](gitflow_final_polish_1772685393979.webp)
+![Gitflow Animation Demo](gitflow_glow_fix_retry_1772694664356.webp)

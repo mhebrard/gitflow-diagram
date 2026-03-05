@@ -45,7 +45,7 @@
             <!-- The SVG coordinate system: we translate it slightly so we have top padding -->
             <svg id="git-graph" width="100%" height="100%">
                 <defs>
-                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <filter id="glow" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur stdDeviation="4" result="blur" />
                         <feMerge>
                             <feMergeNode in="blur" />
@@ -53,7 +53,7 @@
                             <feMergeNode in="SourceGraphic" />
                         </feMerge>
                     </filter>
-                    <filter id="glow-path" x="-20%" y="-20%" width="140%" height="140%">
+                    <filter id="glow-path" filterUnits="userSpaceOnUse" x="-50%" y="-50%" width="200%" height="200%">
                         <feGaussianBlur stdDeviation="2" result="blur" />
                         <feMerge>
                             <feMergeNode in="blur" />

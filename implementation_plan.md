@@ -28,14 +28,14 @@ This project aims to create a web application deployable on github.io that visua
 ## Proposed Changes
 
 ### Core Structure
-#### [NEW] [index.html](file:///Users/mhebrard/Documents/GitHub/gitflow-diagram/index.html)
+#### [NEW] [index.html]
 Will contain the semantic HTML structure: a container for the diagram canvas (using SVG) and a side panel or overlay for explanatory text of the current step, with 'Next' and 'Previous' buttons.
 
-#### [NEW] [style.css](file:///Users/mhebrard/Documents/GitHub/gitflow-diagram/style.css)
-Custom CSS for the Dark Mode and GitKraken aesthetics. Colors will use a neon palette (blues, greens, purples) with `box-shadow` and `filter: drop-shadow` for the glow effects on commits and lines. Animations will use smooth CSS transitions (`transform: translate`) to move elements as described.
+#### [NEW] [style.css]
+Custom CSS for the Dark Mode and GitKraken aesthetics. Colors will use a neon palette (blues, greens, purples) with `box-shadow` and `filter: drop-shadow` for the glow effects on commits and lines. SVG `<filter>` definitions in `index.html` will utilize `filterUnits="userSpaceOnUse"` so glow drop shadows don't clip on vertically-constrained paths. Animations will use smooth CSS transitions (`transform: translate`) to move elements as described.
 
-#### [NEW] [logic.js](file:///Users/mhebrard/Documents/GitHub/gitflow-diagram/logic.js)
-State machine to track the 12 steps. Each commit coordinate will be tracked in a grid format `(x, y)` to simplify the logic. The translation operations (e.g., "translate down 1 step") will strictly update these grid coordinates. The final screen pixel positions and SVG translation logic can then be easily derived by mapping grid coordinates to screen positions. In addition, `logic.js` will automatically draw paths connecting successive commits on the same branch (e.g., `dev-1` with `dev-2`) as well as the explicit paths denoting branching and merging. It will also render subtle vertical guidelines for active branches and dynamically position branch name labels at the bottom row of the grid. `logic.js` will compute diffs between steps to perform staggered animations (moving existing commits, tracing new paths gradually, then fading in new commits) and cleanly reverse the sequence when navigating backwards.
+#### [NEW] [logic.js]
+State machine to track the 12 steps. Each commit coordinate will be tracked in a grid format `(x, y)` to simplify the logic. The translation operations (e.g., "translate down 1 step") will strictly update these grid coordinates. The final screen pixel positions and SVG translation logic can then be easily derived by mapping grid coordinates to screen positions. In addition, `logic.js` will explicitly draw paths connecting successive commits on the same branch (e.g., `dev-1` with `dev-2`) as well as the paths denoting branching and merging. It will use a `0.01px` horizontal offset for purely vertical lines to bypass WebKit/Blink SVG filter vanishing bugs. It will also render subtle vertical guidelines for active branches and dynamically position branch name labels at the bottom row of the grid. `logic.js` will compute diffs between steps to perform staggered animations (moving existing commits, drawing new paths bottom-to-top, then fading in new commits) and cleanly reverse the sequence when navigating backwards (un-drawing paths top-to-bottom).
 
 ## Verification Plan
 

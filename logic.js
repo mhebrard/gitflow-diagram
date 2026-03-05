@@ -36,13 +36,8 @@ const translateRight = (s, branches) => s.commits.forEach(c => {
     if (branches.includes(c.branch)) c.x += 1;
 });
 const addCommit = (s, id, branch, x, y) => {
-    const prevs = s.commits.filter(c => c.branch === branch).sort((a, b) => b.y - a.y);
-    const prev = prevs[0];
     const newCommit = { id, branch, x, y };
     s.commits.push(newCommit);
-    if (prev) {
-        s.paths.push({ id: `path-${id}-${prev.id}`, from: id, to: prev.id, color: config.colors[branch] });
-    }
     return newCommit;
 };
 const addPath = (s, fromId, toId, branchColorStr) => {
@@ -72,6 +67,7 @@ stepsData.push(createNextState(stepsData[2], "Step 3: Feature Branch", "Existing
 stepsData.push(createNextState(stepsData[3], "Step 4: Merge to Dev", "Existing items translate down 1 step, a path merges from feature into dev branch, one commit on dev branch at coordinate 2,1.", s => {
     translateDown(s);
     addCommit(s, 'dev2', 'dev', 2, 1);
+    addPath(s, 'dev2', 'dev1', 'dev');
     addPath(s, 'dev2', 'feat1', 'feature');
 }));
 
@@ -92,12 +88,14 @@ stepsData.push(createNextState(stepsData[5], "Step 6: Release Fix", "Existing it
 stepsData.push(createNextState(stepsData[6], "Step 7: Merge Fix", "Existing items translate down 1 step, a path merges from fix into release branch, one commit on release branch at coordinate 3,1.", s => {
     translateDown(s);
     addCommit(s, 'rel2', 'release', 3, 1);
+    addPath(s, 'rel2', 'rel1', 'release');
     addPath(s, 'rel2', 'fix1', 'fix');
 }));
 
 stepsData.push(createNextState(stepsData[7], "Step 8: Merge to Main", "Existing items translate down 1 step, a path merges from release into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.0 is added on main.", s => {
     translateDown(s);
     addCommit(s, 'main2', 'main', 1, 1);
+    addPath(s, 'main2', 'main1', 'main');
     addPath(s, 'main2', 'rel2', 'release');
     addTag(s, 'main2', 'v1.1.0');
 }));
@@ -105,6 +103,7 @@ stepsData.push(createNextState(stepsData[7], "Step 8: Merge to Main", "Existing 
 stepsData.push(createNextState(stepsData[8], "Step 9: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
     addCommit(s, 'dev3', 'dev', 4, 1);
+    addPath(s, 'dev3', 'dev2', 'dev');
     addPath(s, 'dev3', 'rel2', 'release');
 }));
 
@@ -117,6 +116,7 @@ stepsData.push(createNextState(stepsData[9], "Step 10: Hot Fix", "Existing items
 stepsData.push(createNextState(stepsData[10], "Step 11: Merge to Main", "Existing items translate down 1 step, a path merges from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.", s => {
     translateDown(s);
     addCommit(s, 'main3', 'main', 1, 1);
+    addPath(s, 'main3', 'main2', 'main');
     addPath(s, 'main3', 'hotfix1', 'fix');
     addTag(s, 'main3', 'v1.1.1');
 }));
@@ -124,6 +124,7 @@ stepsData.push(createNextState(stepsData[10], "Step 11: Merge to Main", "Existin
 stepsData.push(createNextState(stepsData[11], "Step 12: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
     addCommit(s, 'dev4', 'dev', 4, 1);
+    addPath(s, 'dev4', 'dev3', 'dev');
     addPath(s, 'dev4', 'hotfix1', 'fix');
 }));
 
@@ -148,8 +149,13 @@ function sleep(ms) {
 function getPathD(from, to) {
     const startX = from.x * config.cellW;
     const startY = from.y * config.cellH;
-    const endX = to.x * config.cellW;
+    let endX = to.x * config.cellW;
     const endY = to.y * config.cellH;
+
+    // Fix for SVG filters vanishing on 0-width bounding boxes (WebKit bug)
+    if (startX === endX) {
+        endX += 0.01;
+    }
 
     const c1x = startX;
     const c1y = startY + (endY - startY) / 2;
