@@ -3,11 +3,11 @@
 This project aims to create a web application deployable on github.io that visually displays the Gitflow branching model step-by-step. The design will be inspired by GitKraken, featuring a dark mode aesthetic and glow effects for a premium look.
 
 ## User Instructions
-- create a web app that can be deployed on github.io.
-- the application will display gitflow branching model step by step with diagram and explanatory text
-- the style is inspired from git kraken, dark mode and glow effect.
-- steps:
-  - step1: initial commit: one commit on the main branch, at coordinate 1,1 (top left)
+- Create a web app that can be deployed on github.io.
+- The application will display gitflow branching model step by step with diagram and explanatory text.
+- The style is inspired from git kraken, dark mode and glow effect.
+- Steps:
+  - step 1: initial commit: one commit on the main branch, at coordinate 1,1 (top left)
   - step 2: dev branch: exisiting item translate down 1 step, a path branch out from main into dev branch, one commit on dev branch at coordinate 2,1
   - step 3: features: exisiting item translate down 1 step, a path branch out from dev into feature branch, one commit on feature branch at coordinate 3,1
   - step 4: merge to dev: exisiting item translate down 1 step, a path merge from feature into dev branch, one commit on dev branch at coordinate 2,1
@@ -19,6 +19,9 @@ This project aims to create a web application deployable on github.io that visua
   - step 10: hot fix: exisiting item translate down 1 step, a path branch from main into fix branch, one commit on fix branch at coordinate 2,1
   - step 11: merge to main: exisiting item translate down 1 step, a path merge from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.
   - step 12: merge to dev: exisiting item translate down 1 step, a path merge from fix into main branch, one commit on dev branch at coordinate 4,1
+- Branch labels are specified below the diagram (in the bottom row of the grid)
+- Each branch is associated with a discrete guideline
+- Commits from the same branch are connected with a plain path
 
 ## Proposed Changes
 
@@ -30,7 +33,7 @@ Will contain the semantic HTML structure: a container for the diagram canvas (us
 Custom CSS for the Dark Mode and GitKraken aesthetics. Colors will use a neon palette (blues, greens, purples) with `box-shadow` and `filter: drop-shadow` for the glow effects on commits and lines. Animations will use smooth CSS transitions (`transform: translate`) to move elements as described.
 
 #### [NEW] [logic.js](file:///Users/mhebrard/Documents/GitHub/gitflow-diagram/logic.js)
-State machine to track the 12 steps. Each commit coordinate will be tracked in a grid format `(x, y)` to simplify the logic. The translation operations (e.g., "translate down 1 step") will strictly update these grid coordinates. The final screen pixel positions and SVG translation logic can then be easily derived by mapping grid coordinates to screen positions. In addition, `logic.js` will automatically draw paths connecting successive commits on the same branch (e.g., `dev-1` with `dev-2`) as well as the explicit paths denoting branching and merging. It will render and animate the SVG elements dynamically.
+State machine to track the 12 steps. Each commit coordinate will be tracked in a grid format `(x, y)` to simplify the logic. The translation operations (e.g., "translate down 1 step") will strictly update these grid coordinates. The final screen pixel positions and SVG translation logic can then be easily derived by mapping grid coordinates to screen positions. In addition, `logic.js` will automatically draw paths connecting successive commits on the same branch (e.g., `dev-1` with `dev-2`) as well as the explicit paths denoting branching and merging. It will also render subtle vertical guidelines for active branches and dynamically position branch name labels at the bottom row of the grid. It will render and animate the SVG elements dynamically.
 
 ## Verification Plan
 

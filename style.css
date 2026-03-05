@@ -11,11 +11,16 @@
     --border-color: #3B3F51;
 
     /* Branch Colors */
-    --color-main: #00d2ff;     /* Cyan */
-    --color-dev: #8b5cf6;      /* Purple */
-    --color-feature: #f43f5e;  /* Pink */
-    --color-release: #10b981;  /* Emerald */
-    --color-fix: #f59e0b;      /* Amber */
+    --color-main: #00d2ff;
+    /* Cyan */
+    --color-dev: #8b5cf6;
+    /* Purple */
+    --color-feature: #f43f5e;
+    /* Pink */
+    --color-release: #10b981;
+    /* Emerald */
+    --color-fix: #f59e0b;
+    /* Amber */
 }
 
 * {
@@ -49,7 +54,7 @@ body {
     display: flex;
     flex-direction: column;
     z-index: 10;
-    box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.3);
 }
 
 header h1 {
@@ -179,6 +184,22 @@ path.branch-line {
     fill: none;
     stroke-width: 3;
     transition: d 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+line.guideline {
+    stroke-width: 2;
+    stroke-dasharray: 4 6;
+    opacity: 0.3;
+    transition: x1 0.8s cubic-bezier(0.4, 0, 0.2, 1), x2 0.8s cubic-bezier(0.4, 0, 0.2, 1), y2 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+text.branch-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    opacity: 0.8;
+    transition: x 0.8s cubic-bezier(0.4, 0, 0.2, 1), y 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
 }
 
 circle.commit-node {

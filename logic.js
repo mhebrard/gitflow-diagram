@@ -36,7 +36,7 @@ const translateRight = (s, branches) => s.commits.forEach(c => {
     if (branches.includes(c.branch)) c.x += 1;
 });
 const addCommit = (s, id, branch, x, y) => {
-    const prevs = s.commits.filter(c => c.branch === branch).sort((a, b) => a.y - b.y);
+    const prevs = s.commits.filter(c => c.branch === branch).sort((a, b) => b.y - a.y);
     const prev = prevs[0];
     const newCommit = { id, branch, x, y };
     s.commits.push(newCommit);
@@ -132,6 +132,7 @@ let currentStep = 0;
 const pathsLayer = document.getElementById('paths-layer');
 const commitsLayer = document.getElementById('commits-layer');
 const labelsLayer = document.getElementById('labels-layer');
+const guidelinesLayer = document.getElementById('guidelines-layer');
 const titleEl = document.getElementById('step-title');
 const descEl = document.getElementById('step-description');
 const currentStepEl = document.getElementById('current-step');
@@ -159,6 +160,62 @@ function renderState(stateIndex) {
     titleEl.textContent = state.title;
     descEl.textContent = state.description;
     currentStepEl.textContent = stateIndex;
+
+    // Calculate Grid Extremes for Guidelines
+    let maxY = 0;
+    state.commits.forEach(c => {
+        if (c.y > maxY) maxY = c.y;
+    });
+
+    const activeBranches = new Map();
+    state.commits.forEach(c => {
+        if (!activeBranches.has(c.branch)) activeBranches.set(c.branch, c.x);
+        else if (c.y > maxY) activeBranches.set(c.branch, c.x); // Keep track of latest X. Actually, just take latest X seen.
+    });
+    // Let's accurately get the current X of each active branch in this step:
+    state.commits.sort((a, b) => b.y - a.y).forEach(c => {
+        if (!activeBranches.has(c.branch)) activeBranches.set(c.branch, c.x); // Since sorted by descending y, we grab the latest X first.
+    });
+
+    const renderedGuideIds = new Set();
+    activeBranches.forEach((x, branch) => {
+        const idLine = `guide-line-${branch}`;
+        const idText = `guide-text-${branch}`;
+        renderedGuideIds.add(idLine);
+        renderedGuideIds.add(idText);
+
+        const pxX = x * config.cellW;
+        const startY = 1 * config.cellH - 20; // Top of diagram
+        const endY = (maxY + 1) * config.cellH;
+
+        // Draw Guideline
+        let lineEl = document.getElementById(idLine);
+        if (!lineEl) {
+            lineEl = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            lineEl.setAttribute('id', idLine);
+            lineEl.setAttribute('class', 'guideline');
+            lineEl.setAttribute('stroke', config.colors[branch]);
+            guidelinesLayer.appendChild(lineEl);
+        }
+        lineEl.setAttribute('x1', pxX);
+        lineEl.setAttribute('y1', startY);
+        lineEl.setAttribute('x2', pxX);
+        lineEl.setAttribute('y2', endY);
+
+        // Draw Branch Label Bottom
+        let textEl = document.getElementById(idText);
+        if (!textEl) {
+            textEl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            textEl.setAttribute('id', idText);
+            textEl.setAttribute('class', 'branch-label');
+            textEl.setAttribute('fill', config.colors[branch]);
+            textEl.setAttribute('text-anchor', 'middle');
+            textEl.textContent = branch.charAt(0).toUpperCase() + branch.slice(1);
+            guidelinesLayer.appendChild(textEl);
+        }
+        textEl.setAttribute('x', pxX);
+        textEl.setAttribute('y', endY + 20);
+    });
 
     // Sync paths
     const pathNodesMap = new Map();
@@ -261,6 +318,9 @@ function renderState(stateIndex) {
     Array.from(labelsLayer.children).forEach(el => {
         if (!renderedTagIds.has(el.id)) el.remove();
     });
+    Array.from(guidelinesLayer.children).forEach(el => {
+        if (!renderedGuideIds.has(el.id)) el.remove();
+    });
 
     // Controls state
     prevBtn.disabled = stateIndex === 0;
@@ -280,18 +340,6 @@ nextBtn.addEventListener('click', () => {
         currentStep++;
         renderState(currentStep);
     }
-});
-
-// Populate legend
-const legendList = document.getElementById('legend-list');
-Object.keys(config.colors).forEach(branch => {
-    const li = document.createElement('li');
-    li.className = 'legend-item';
-    li.innerHTML = `
-        <div class="legend-dot" style="color: ${config.colors[branch]}; background-color: currentColor"></div>
-        <span>${branch.charAt(0).toUpperCase() + branch.slice(1)}</span>
-    `;
-    legendList.appendChild(li);
 });
 
 // Initial Render
