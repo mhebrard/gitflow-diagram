@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gitflow Diagram Animation</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="panel">
+            <header>
+                <h1>Gitflow Model</h1>
+                <p class="subtitle">Interactive Step-by-Step Visualization</p>
+            </header>
+
+            <section class="step-info">
+                <h2 id="step-title">Welcome</h2>
+                <p id="step-description">Click the 'Next' button to begin exploring the Gitflow branching model.</p>
+            </section>
+
+            <div class="controls">
+                <button id="prev-btn" class="btn" disabled>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                    Previous
+                </button>
+                <div class="step-counter"><span id="current-step">0</span> / 12</div>
+                <button id="next-btn" class="btn btn-primary">
+                    Next
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <section class="legend">
+                <h3>Branches</h3>
+                <ul id="legend-list">
+                    <!-- Populated dynamically -->
+                </ul>
+            </section>
+        </aside>
+
+        <main class="diagram-container">
+            <!-- The SVG coordinate system: we translate it slightly so we have top padding -->
+            <svg id="git-graph" width="100%" height="100%">
+                <defs>
+                    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="4" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                    <filter id="glow-path" x="-20%" y="-20%" width="140%" height="140%">
+                        <feGaussianBlur stdDeviation="2" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                </defs>
+                <g id="transform-group" transform="translate(50, 50)">
+                    <g id="paths-layer"></g>
+                    <g id="commits-layer"></g>
+                    <g id="labels-layer"></g>
+                </g>
+            </svg>
+        </main>
+    </div>
+    <script src="logic.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,220 @@
+:root {
+    /* GitKraken Inspired Dark Theme */
+    --bg-main: #1C1E26;
+    --bg-panel: #232530;
+    --text-primary: #ECEFF4;
+    --text-secondary: #A0A5B5;
+    --accent: #00e8c6;
+    --accent-hover: #00fceb;
+    --btn-bg: #2D313F;
+    --btn-bg-hover: #3E4357;
+    --border-color: #3B3F51;
+
+    /* Branch Colors */
+    --color-main: #00d2ff;     /* Cyan */
+    --color-dev: #8b5cf6;      /* Purple */
+    --color-feature: #f43f5e;  /* Pink */
+    --color-release: #10b981;  /* Emerald */
+    --color-fix: #f59e0b;      /* Amber */
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+}
+
+.app-container {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+}
+
+/* Panel Styles */
+.panel {
+    width: 380px;
+    min-width: 380px;
+    background-color: var(--bg-panel);
+    border-right: 1px solid var(--border-color);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    box-shadow: 4px 0 15px rgba(0,0,0,0.3);
+}
+
+header h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(90deg, #00d2ff, #8b5cf6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+header .subtitle {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 2rem;
+}
+
+.step-info {
+    flex-grow: 1;
+}
+
+.step-info h2 {
+    font-size: 1.3rem;
+    margin-bottom: 1rem;
+    color: var(--accent);
+}
+
+.step-info p {
+    line-height: 1.6;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+
+/* Controls */
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 2rem 0;
+    padding: 1rem 0;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.step-counter {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--btn-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.6rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+    background-color: var(--btn-bg-hover);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background-color: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+    border-color: var(--accent-hover);
+    box-shadow: 0 0 10px rgba(0, 232, 198, 0.4);
+}
+
+/* Legend */
+.legend h3 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin-bottom: 1rem;
+}
+
+#legend-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.9rem;
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+}
+
+/* Diagram Container */
+.diagram-container {
+    flex-grow: 1;
+    position: relative;
+    background: radial-gradient(circle at center, #252836 0%, #1C1E26 100%);
+    overflow: hidden;
+}
+
+/* SVG Styles */
+path.branch-line {
+    fill: none;
+    stroke-width: 3;
+    transition: d 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+circle.commit-node {
+    stroke-width: 3;
+    stroke: var(--bg-main);
+    transition: cx 0.8s cubic-bezier(0.4, 0, 0.2, 1), cy 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+}
+
+circle.commit-node:hover {
+    stroke: #fff;
+    stroke-width: 4;
+}
+
+text.commit-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    fill: var(--text-secondary);
+    transition: x 0.8s cubic-bezier(0.4, 0, 0.2, 1), y 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    pointer-events: none;
+}
+
+g.tag-group {
+    transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+rect.tag-bg {
+    fill: var(--text-primary);
+    rx: 4px;
+}
+
+text.tag-text {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    fill: var(--bg-main);
+    user-select: none;
+}
