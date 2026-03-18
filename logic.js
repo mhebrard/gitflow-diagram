@@ -16,7 +16,7 @@ let stepsData = [];
 stepsData.push({
     title: "Welcome",
     description: "Click next to begin the Gitflow model step-by-step.",
-    commits: [], paths: [], tags: []
+    commits: [], paths: [], tags: [], boxes: [], arrows: []
 });
 
 function createNextState(prevState, title, description, applyFn) {
@@ -25,7 +25,9 @@ function createNextState(prevState, title, description, applyFn) {
         description,
         commits: prevState.commits.map(c => ({ ...c })),
         paths: prevState.paths.map(p => ({ ...p })),
-        tags: prevState.tags.map(t => ({ ...t }))
+        tags: prevState.tags.map(t => ({ ...t })),
+        boxes: prevState.boxes ? prevState.boxes.map(b => ({ ...b })) : [],
+        arrows: prevState.arrows ? prevState.arrows.map(a => ({ ...a })) : []
     };
     applyFn(newState);
     return newState;
@@ -48,14 +50,48 @@ const addTag = (s, commitId, text) => {
 };
 
 // Build State Machine
-stepsData.push(createNextState(stepsData[0], "Step 1: Main Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 1: Project Creation",
+    `<h3 class="step-subheading">The Fork</h3>
+<p>If you are expanding an existing project, the first step is to visit the original project on <a href="https://github.com" target="_blank" style="color:var(--accent);">GitHub</a> and click the <code>Fork</code> button. On the project creation page:</p>
+<ul class="step-list">
+    <li>Select your organization as owner</li>
+    <li>Keep the original repository name</li>
+    <li>Check <code>copy main branch only</code></li>
+    <li>Click on <code>Create fork</code></li>
+</ul>
+<h3 class="step-subheading">New Project</h3>
+<p>If you create a new project, visit GitHub home and click on <code>New</code>.</p>
+<ul class="step-list">
+    <li>Select your organization as owner</li>
+    <li>Key in your repository name</li>
+    <li>Add a description</li>
+    <li>Set visibility</li>
+    <li>Add a README</li>
+    <li>Add a .gitignore</li>
+    <li>Add a licence</li>
+    <li>Click on <code>Create repository</code></li>
+</ul>`,
+    s => {
+        s.boxes = [
+            { id: 'upstream', label: 'upstream', x: 1, y: 1 },
+            { id: 'origin', label: 'origin', x: 4, y: 1 }
+        ];
+        s.arrows = [
+            { id: 'fork-arrow', from: 'upstream', to: 'origin', label: 'Fork' }
+        ];
+    }
+));
+
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 2: Main Branch",
     "Every Gitflow project starts with a repository and a first commit on the main branch. This branch has an infinite lifetime. It always reflects the stable state of the application.",
     s => {
+        s.boxes = [];
+        s.arrows = [];
         addCommit(s, 'main1', 'main', 1, 1);
     }
 ));
 
-stepsData.push(createNextState(stepsData[1], "Step 2: Develop Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 3: Develop Branch",
     "Create the develop branch from main immediately. This branch has an infinite lifetime. It is the integration branch, all completed features flow here before release.",
     s => {
         translateDown(s);
@@ -64,7 +100,7 @@ stepsData.push(createNextState(stepsData[1], "Step 2: Develop Branch",
     }
 ));
 
-stepsData.push(createNextState(stepsData[2], "Step 3: Feature Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 4: Feature Branch",
     "A branch is created from develop for each feature. Commits accumulate on the feature branch. Keep commits atomic and focused on a single logical change. Multiple features can be worked on at the same time, each on a separate branch.",
     s => {
         translateDown(s);
@@ -73,7 +109,7 @@ stepsData.push(createNextState(stepsData[2], "Step 3: Feature Branch",
     }
 ));
 
-stepsData.push(createNextState(stepsData[3], "Step 4: Merge to Dev",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 5: Merge to Dev",
     "Once complete and reviewed, the feature merges back into develop with --no-ff to maintain a clear branch grouping in the history graph.",
     s => {
         translateDown(s);
@@ -83,7 +119,7 @@ stepsData.push(createNextState(stepsData[3], "Step 4: Merge to Dev",
     }
 ));
 
-stepsData.push(createNextState(stepsData[4], "Step 5: Release Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 6: Release Branch",
     "When develop is ready for a release, create a release branch from develop. From now on only bug fixes and release-prep commits go here.",
     s => {
         translateDown(s);
@@ -93,21 +129,21 @@ stepsData.push(createNextState(stepsData[4], "Step 5: Release Branch",
     }
 ));
 
-stepsData.push(createNextState(stepsData[5], "Step 6: Release Fix", "Existing items translate down 1 step. Release, dev and feature branches translate right 1 step. A path branches out from release into fix branch, one commit on fix branch at coordinate 2,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 7: Release Fix", "Existing items translate down 1 step. Release, dev and feature branches translate right 1 step. A path branches out from release into fix branch, one commit on fix branch at coordinate 2,1.", s => {
     translateDown(s);
     translateRight(s, ['release', 'develop', 'feature']);
     addCommit(s, 'fix1', 'fix', 2, 1);
     addPath(s, 'fix1', 'rel1', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[6], "Step 7: Merge Fix", "Existing items translate down 1 step, a path merges from fix into release branch, one commit on release branch at coordinate 3,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 8: Merge Fix", "Existing items translate down 1 step, a path merges from fix into release branch, one commit on release branch at coordinate 3,1.", s => {
     translateDown(s);
     addCommit(s, 'rel2', 'release', 3, 1);
     addPath(s, 'rel2', 'rel1', 'release');
     addPath(s, 'rel2', 'fix1', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[7], "Step 8: Merge to Main", "Existing items translate down 1 step, a path merges from release into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.0 is added on main.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 9: Merge to Main", "Existing items translate down 1 step, a path merges from release into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.0 is added on main.", s => {
     translateDown(s);
     addCommit(s, 'main2', 'main', 1, 1);
     addPath(s, 'main2', 'main1', 'main');
@@ -115,20 +151,20 @@ stepsData.push(createNextState(stepsData[7], "Step 8: Merge to Main", "Existing 
     addTag(s, 'main2', 'v1.1.0');
 }));
 
-stepsData.push(createNextState(stepsData[8], "Step 9: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 10: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
     addCommit(s, 'dev3', 'develop', 4, 1);
     addPath(s, 'dev3', 'dev2', 'develop');
     addPath(s, 'dev3', 'rel2', 'release');
 }));
 
-stepsData.push(createNextState(stepsData[9], "Step 10: Hot Fix", "Existing items translate down 1 step, a path branches from main into fix branch, one commit on fix branch at coordinate 2,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 11: Hot Fix", "Existing items translate down 1 step, a path branches from main into fix branch, one commit on fix branch at coordinate 2,1.", s => {
     translateDown(s);
     addCommit(s, 'hotfix1', 'fix', 2, 1);
     addPath(s, 'hotfix1', 'main2', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[10], "Step 11: Merge to Main", "Existing items translate down 1 step, a path merges from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 12: Merge to Main", "Existing items translate down 1 step, a path merges from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.", s => {
     translateDown(s);
     addCommit(s, 'main3', 'main', 1, 1);
     addPath(s, 'main3', 'main2', 'main');
@@ -136,7 +172,7 @@ stepsData.push(createNextState(stepsData[10], "Step 11: Merge to Main", "Existin
     addTag(s, 'main3', 'v1.1.1');
 }));
 
-stepsData.push(createNextState(stepsData[11], "Step 12: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 13: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
     addCommit(s, 'dev4', 'develop', 4, 1);
     addPath(s, 'dev4', 'dev3', 'develop');
@@ -353,6 +389,68 @@ function createNewItems(commits, paths, tags, state) {
     });
 }
 
+function renderExtras(boxes = [], arrows = []) {
+    const layer = document.getElementById('boxes-layer');
+    if (!layer) return;
+
+    if (boxes.length === 0 && arrows.length === 0) {
+        layer.style.opacity = '0';
+        setTimeout(() => layer.innerHTML = '', 600);
+        return;
+    }
+
+    layer.style.opacity = '1';
+    layer.innerHTML = '';
+
+    boxes.forEach(b => {
+        const cx = b.x * config.cellW;
+        const cy = b.y * config.cellH;
+        const w = 120;
+        const h = 80;
+
+        let rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute('class', 'diagram-box');
+        rect.setAttribute('x', cx - w / 2);
+        rect.setAttribute('y', cy - h / 2);
+        rect.setAttribute('width', w);
+        rect.setAttribute('height', h);
+        rect.setAttribute('rx', 8);
+
+        let text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute('class', 'box-label');
+        text.setAttribute('x', cx);
+        text.setAttribute('y', cy + 5);
+        text.textContent = b.label;
+
+        layer.appendChild(rect);
+        layer.appendChild(text);
+    });
+
+    arrows.forEach(a => {
+        let b1 = boxes.find(bx => bx.id === a.from);
+        let b2 = boxes.find(bx => bx.id === a.to);
+        if (!b1 || !b2) return;
+
+        const sx = b1.x * config.cellW + 60; // right edge of b1
+        const sy = b1.y * config.cellH;
+        const ex = b2.x * config.cellW - 60 - 8; // left edge of b2 minus arrow head size
+        const ey = b2.y * config.cellH;
+
+        let path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute('class', 'diagram-arrow');
+        path.setAttribute('d', `M ${sx} ${sy} L ${ex} ${ey}`);
+
+        let text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute('class', 'arrow-label');
+        text.setAttribute('x', (sx + ex) / 2);
+        text.setAttribute('y', sy - 10);
+        text.textContent = a.label;
+
+        layer.appendChild(path);
+        layer.appendChild(text);
+    });
+}
+
 async function goToStep(newIndex) {
     if (isAnimating || newIndex === currentStep) return;
 
@@ -365,10 +463,11 @@ async function goToStep(newIndex) {
     const newState = stepsData[newIndex];
 
     titleEl.textContent = newState.title;
-    descEl.textContent = newState.description;
+    descEl.innerHTML = newState.description;
     currentStepEl.textContent = newIndex;
 
     updateGuidelines(newState);
+    renderExtras(newState.boxes, newState.arrows);
     const diff = computeDiff(oldState, newState);
 
     if (isForward) {

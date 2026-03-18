@@ -62,6 +62,7 @@ header h1 {
     font-weight: 800;
     margin-bottom: 0.5rem;
     background: linear-gradient(90deg, #00d2ff, #8b5cf6);
+    background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
 }
@@ -86,6 +87,29 @@ header .subtitle {
     line-height: 1.6;
     font-size: 1rem;
     color: var(--text-primary);
+}
+
+.step-info h3.step-subheading {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.step-info ul.step-list {
+    margin-left: 1.5rem;
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.step-info code {
+    background: rgba(255, 255, 255, 0.1);
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
 }
 
 /* Controls */
@@ -238,4 +262,37 @@ text.tag-text {
     font-weight: 600;
     fill: var(--bg-main);
     user-select: none;
+}
+
+#boxes-layer {
+    transition: opacity 0.6s ease;
+}
+
+rect.diagram-box {
+    fill: transparent;
+    stroke: var(--text-secondary);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+}
+
+text.box-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    fill: var(--text-primary);
+    text-anchor: middle;
+}
+
+path.diagram-arrow {
+    fill: none;
+    stroke: var(--text-secondary);
+    stroke-width: 2;
+    marker-end: url(#arrowhead);
+}
+
+text.arrow-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    fill: var(--text-secondary);
+    text-anchor: middle;
 }
