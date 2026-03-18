@@ -11,15 +11,15 @@
     --border-color: #3B3F51;
 
     /* Branch Colors */
-    --color-main: #00d2ff;
+    --color-main: #33ff33;
     /* Cyan */
-    --color-dev: #8b5cf6;
+    --color-dev: #9933ff;
     /* Purple */
-    --color-feature: #f43f5e;
+    --color-feature: #ff9933;
     /* Pink */
-    --color-release: #10b981;
+    --color-release: #3399ff;
     /* Emerald */
-    --color-fix: #f59e0b;
+    --color-fix: #ff3333;
     /* Amber */
 }
 

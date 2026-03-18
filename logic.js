@@ -3,7 +3,7 @@ const config = {
     cellH: 70,
     colors: {
         main: 'var(--color-main)',
-        dev: 'var(--color-dev)',
+        develop: 'var(--color-dev)',
         feature: 'var(--color-feature)',
         release: 'var(--color-release)',
         fix: 'var(--color-fix)'
@@ -48,39 +48,54 @@ const addTag = (s, commitId, text) => {
 };
 
 // Build State Machine
-stepsData.push(createNextState(stepsData[0], "Step 1: Initial Commit", "One commit on the main branch, at coordinate 1,1 (top left).", s => {
-    addCommit(s, 'main1', 'main', 1, 1);
-}));
+stepsData.push(createNextState(stepsData[0], "Step 1: Main Branch",
+    "Every Gitflow project starts with a repository and a first commit on the main branch. This branch has an infinite lifetime. It always reflects the stable state of the application.",
+    s => {
+        addCommit(s, 'main1', 'main', 1, 1);
+    }
+));
 
-stepsData.push(createNextState(stepsData[1], "Step 2: Dev Branch", "Existing items translate down 1 step, a path branches out from main into dev branch, one commit on dev branch at coordinate 2,1.", s => {
-    translateDown(s);
-    addCommit(s, 'dev1', 'dev', 2, 1);
-    addPath(s, 'dev1', 'main1', 'dev');
-}));
+stepsData.push(createNextState(stepsData[1], "Step 2: Develop Branch",
+    "Create the develop branch from main immediately. This branch has an infinite lifetime. It is the integration branch, all completed features flow here before release.",
+    s => {
+        translateDown(s);
+        addCommit(s, 'dev1', 'develop', 2, 1);
+        addPath(s, 'dev1', 'main1', 'develop');
+    }
+));
 
-stepsData.push(createNextState(stepsData[2], "Step 3: Feature Branch", "Existing items translate down 1 step, a path branches out from dev into feature branch, one commit on feature branch at coordinate 3,1.", s => {
-    translateDown(s);
-    addCommit(s, 'feat1', 'feature', 3, 1);
-    addPath(s, 'feat1', 'dev1', 'feature');
-}));
+stepsData.push(createNextState(stepsData[2], "Step 3: Feature Branch",
+    "A branch is created from develop for each feature. Commits accumulate on the feature branch. Keep commits atomic and focused on a single logical change. Multiple features can be worked on at the same time, each on a separate branch.",
+    s => {
+        translateDown(s);
+        addCommit(s, 'feat1', 'feature', 3, 1);
+        addPath(s, 'feat1', 'dev1', 'feature');
+    }
+));
 
-stepsData.push(createNextState(stepsData[3], "Step 4: Merge to Dev", "Existing items translate down 1 step, a path merges from feature into dev branch, one commit on dev branch at coordinate 2,1.", s => {
-    translateDown(s);
-    addCommit(s, 'dev2', 'dev', 2, 1);
-    addPath(s, 'dev2', 'dev1', 'dev');
-    addPath(s, 'dev2', 'feat1', 'feature');
-}));
+stepsData.push(createNextState(stepsData[3], "Step 4: Merge to Dev",
+    "Once complete and reviewed, the feature merges back into develop with --no-ff to maintain a clear branch grouping in the history graph.",
+    s => {
+        translateDown(s);
+        addCommit(s, 'dev2', 'develop', 2, 1);
+        addPath(s, 'dev2', 'dev1', 'develop');
+        addPath(s, 'dev2', 'feat1', 'feature');
+    }
+));
 
-stepsData.push(createNextState(stepsData[4], "Step 5: Release Branch", "Existing items translate down 1 step. Dev and feature branches translate right 1 step. A path branches out from dev into release branch, one commit on release branch at coordinate 2,1.", s => {
-    translateDown(s);
-    translateRight(s, ['dev', 'feature']);
-    addCommit(s, 'rel1', 'release', 2, 1);
-    addPath(s, 'rel1', 'dev2', 'release');
-}));
+stepsData.push(createNextState(stepsData[4], "Step 5: Release Branch",
+    "When develop is ready for a release, create a release branch from develop. From now on only bug fixes and release-prep commits go here.",
+    s => {
+        translateDown(s);
+        translateRight(s, ['develop', 'feature']);
+        addCommit(s, 'rel1', 'release', 2, 1);
+        addPath(s, 'rel1', 'dev2', 'release');
+    }
+));
 
 stepsData.push(createNextState(stepsData[5], "Step 6: Release Fix", "Existing items translate down 1 step. Release, dev and feature branches translate right 1 step. A path branches out from release into fix branch, one commit on fix branch at coordinate 2,1.", s => {
     translateDown(s);
-    translateRight(s, ['release', 'dev', 'feature']);
+    translateRight(s, ['release', 'develop', 'feature']);
     addCommit(s, 'fix1', 'fix', 2, 1);
     addPath(s, 'fix1', 'rel1', 'fix');
 }));
@@ -102,8 +117,8 @@ stepsData.push(createNextState(stepsData[7], "Step 8: Merge to Main", "Existing 
 
 stepsData.push(createNextState(stepsData[8], "Step 9: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
-    addCommit(s, 'dev3', 'dev', 4, 1);
-    addPath(s, 'dev3', 'dev2', 'dev');
+    addCommit(s, 'dev3', 'develop', 4, 1);
+    addPath(s, 'dev3', 'dev2', 'develop');
     addPath(s, 'dev3', 'rel2', 'release');
 }));
 
@@ -123,8 +138,8 @@ stepsData.push(createNextState(stepsData[10], "Step 11: Merge to Main", "Existin
 
 stepsData.push(createNextState(stepsData[11], "Step 12: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
-    addCommit(s, 'dev4', 'dev', 4, 1);
-    addPath(s, 'dev4', 'dev3', 'dev');
+    addCommit(s, 'dev4', 'develop', 4, 1);
+    addPath(s, 'dev4', 'dev3', 'develop');
     addPath(s, 'dev4', 'hotfix1', 'fix');
 }));
 
@@ -363,14 +378,18 @@ async function goToStep(newIndex) {
 
         // Step 2: Draw new paths
         createNewItems(diff.addedC, diff.addedP, diff.addedT, newState);
+        document.getElementById('paths-layer').getBoundingClientRect(); // CRITICAL: force reflow just like reverse animation
         await sleep(20);
 
         diff.addedP.forEach(p => {
             const el = document.getElementById(p.id);
-            if (el) el.style.strokeDashoffset = '0';
+            if (el) {
+                el.style.transition = 'stroke-dashoffset 0.6s linear';
+                el.style.strokeDashoffset = '0';
+            }
         });
         if (diff.addedP.length > 0) {
-            await sleep(600);
+            await sleep(610);
             diff.addedP.forEach(p => {
                 const el = document.getElementById(p.id);
                 if (el) { el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; }
@@ -386,7 +405,7 @@ async function goToStep(newIndex) {
             const el = document.getElementById(t.id);
             if (el) el.style.opacity = '1';
         });
-        if (diff.addedC.length > 0 || diff.addedT.length > 0) await sleep(300);
+        if (diff.addedC.length > 0 || diff.addedT.length > 0) await sleep(310);
 
     } else {
         // Backward
