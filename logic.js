@@ -3,6 +3,7 @@ const config = {
     cellH: 70,
     colors: {
         main: 'var(--color-main)',
+        base: 'var(--color-base)',
         develop: 'var(--color-dev)',
         feature: 'var(--color-feature)',
         release: 'var(--color-release)',
@@ -42,8 +43,8 @@ const addCommit = (s, id, branch, x, y) => {
     s.commits.push(newCommit);
     return newCommit;
 };
-const addPath = (s, fromId, toId, branchColorStr) => {
-    s.paths.push({ id: `path-${fromId}-${toId}`, from: fromId, to: toId, color: config.colors[branchColorStr] });
+const addPath = (s, fromId, toId, branchColorStr, square = false) => {
+    s.paths.push({ id: `path-${fromId}-${toId}`, from: fromId, to: toId, color: config.colors[branchColorStr], square });
 };
 const addTag = (s, commitId, text) => {
     s.tags.push({ id: `tag-${commitId}-${text}`, commitId, text });
@@ -90,96 +91,118 @@ cd TheProject</code></pre>`,
 
 stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 2: The Main Branch",
     `<p>In version control, a "commit" is a save point; it records the current state of the project. A "branch" is a separate timeline that maintains commit history.</p>
-<p>The <code>main</code> branch has an infinite lifetime and represents the stable version of your project.</p>`,
+<br/><p>The <code>main</code> branch has an infinite lifetime and represents the stable version of your project.</p>`,
     s => {
-        addCommit(s, 'main1', 'main', 1, 1);
+        addCommit(s, "main1", "main", 1, 1);
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 3: Develop Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 3: The Upstream Remote",
+    `<p>If you do not use fork, you can skip this step.</p>
+<p>By default, the local repository is linked to your organisation repository on GitHub and refers to it as <code>origin</code>. We now link the local repository to the external repository and refers to it as <code>upstream</code>.</p>
+<pre style="background: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 4px; margin-top: 10px; overflow-x: auto; color: var(--text-primary);"><code style="background: none; padding: 0;">git remote add upstream git@github.com:ExternalTeam/TheProject.git\ngit fetch upstream</code></pre>
+<p>In order to receive updates from the external project while avoiding conflicts with your local project, we create a new branch <code>base</code></p>
+<pre style="background: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 4px; margin-top: 10px; overflow-x: auto; color: var(--text-primary);"><code style="background: none; padding: 0;">git checkout main\ngit checkout -b base\ngit push -u origin base</code></pre>`,
+    s => {
+        translateDown(s);
+        translateRight(s, ["main"]);
+        // s.arrows = [
+        //     { id: "remote-origin", from: "origin", to: "local", label: "remote", dashed: true, double: true, curved: true },
+        //     { id: "remote-upstream", from: "upstream", to: "local", label: "remote", dashed: true, double: true, curved: true }
+        // ];
+        let baseA = addCommit(s, "baseA", "base", 1, 1);
+        baseA.invisible = true;
+        addPath(s, "baseA", "main1", "base", true);
+        let mainA = addCommit(s, "mainA", "main", 2, 1);
+        mainA.invisible = true;
+        addPath(s, "main1", "mainA", "main", true);
+    }
+));
+
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 4: Develop Branch",
     "Create the develop branch from main immediately. This branch has an infinite lifetime. It is the integration branch, all completed features flow here before release.",
     s => {
         translateDown(s);
-        addCommit(s, 'dev1', 'develop', 2, 1);
+        addCommit(s, 'dev1', 'develop', 3, 1);
         addPath(s, 'dev1', 'main1', 'develop');
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 4: Feature Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 5: Feature Branch",
     "A branch is created from develop for each feature. Commits accumulate on the feature branch. Keep commits atomic and focused on a single logical change. Multiple features can be worked on at the same time, each on a separate branch.",
     s => {
         translateDown(s);
-        addCommit(s, 'feat1', 'feature', 3, 1);
+        addCommit(s, 'feat1', 'feature', 4, 1);
         addPath(s, 'feat1', 'dev1', 'feature');
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 5: Merge to Dev",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 6: Merge to Dev",
     "Once complete and reviewed, the feature merges back into develop with --no-ff to maintain a clear branch grouping in the history graph.",
     s => {
         translateDown(s);
-        addCommit(s, 'dev2', 'develop', 2, 1);
+        addCommit(s, 'dev2', 'develop', 3, 1);
         addPath(s, 'dev2', 'dev1', 'develop');
         addPath(s, 'dev2', 'feat1', 'feature');
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 6: Release Branch",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 7: Release Branch",
     "When develop is ready for a release, create a release branch from develop. From now on only bug fixes and release-prep commits go here.",
     s => {
         translateDown(s);
         translateRight(s, ['develop', 'feature']);
-        addCommit(s, 'rel1', 'release', 2, 1);
+        addCommit(s, 'rel1', 'release', 3, 1);
         addPath(s, 'rel1', 'dev2', 'release');
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 7: Release Fix", "Existing items translate down 1 step. Release, dev and feature branches translate right 1 step. A path branches out from release into fix branch, one commit on fix branch at coordinate 2,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 8: Release Fix", "Existing items translate down 1 step. Release, dev and feature branches translate right 1 step. A path branches out from release into fix branch, one commit on fix branch at coordinate 2,1.", s => {
     translateDown(s);
     translateRight(s, ['release', 'develop', 'feature']);
-    addCommit(s, 'fix1', 'fix', 2, 1);
+    addCommit(s, 'fix1', 'fix', 3, 1);
     addPath(s, 'fix1', 'rel1', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 8: Merge Fix", "Existing items translate down 1 step, a path merges from fix into release branch, one commit on release branch at coordinate 3,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 9: Merge Fix", "Existing items translate down 1 step, a path merges from fix into release branch, one commit on release branch at coordinate 3,1.", s => {
     translateDown(s);
-    addCommit(s, 'rel2', 'release', 3, 1);
+    addCommit(s, 'rel2', 'release', 4, 1);
     addPath(s, 'rel2', 'rel1', 'release');
     addPath(s, 'rel2', 'fix1', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 9: Merge to Main", "Existing items translate down 1 step, a path merges from release into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.0 is added on main.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 10: Merge to Main", "Existing items translate down 1 step, a path merges from release into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.0 is added on main.", s => {
     translateDown(s);
-    addCommit(s, 'main2', 'main', 1, 1);
+    addCommit(s, 'main2', 'main', 2, 1);
     addPath(s, 'main2', 'main1', 'main');
     addPath(s, 'main2', 'rel2', 'release');
     addTag(s, 'main2', 'v1.1.0');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 10: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 11: Merge to Dev", "Existing items translate down 1 step, a path merges from release into dev branch, one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
-    addCommit(s, 'dev3', 'develop', 4, 1);
+    addCommit(s, 'dev3', 'develop', 5, 1);
     addPath(s, 'dev3', 'dev2', 'develop');
     addPath(s, 'dev3', 'rel2', 'release');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 11: Hot Fix", "Existing items translate down 1 step, a path branches from main into fix branch, one commit on fix branch at coordinate 2,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 12: Hot Fix", "Existing items translate down 1 step, a path branches from main into fix branch, one commit on fix branch at coordinate 2,1.", s => {
     translateDown(s);
-    addCommit(s, 'hotfix1', 'fix', 2, 1);
+    addCommit(s, 'hotfix1', 'fix', 3, 1);
     addPath(s, 'hotfix1', 'main2', 'fix');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 12: Merge to Main", "Existing items translate down 1 step, a path merges from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 13: Merge to Main", "Existing items translate down 1 step, a path merges from fix into main branch, one commit on main branch at coordinate 1,1, a tag v1.1.1 is added on main.", s => {
     translateDown(s);
-    addCommit(s, 'main3', 'main', 1, 1);
+    addCommit(s, 'main3', 'main', 2, 1);
     addPath(s, 'main3', 'main2', 'main');
     addPath(s, 'main3', 'hotfix1', 'fix');
     addTag(s, 'main3', 'v1.1.1');
 }));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 13: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 14: Merge to Dev", "Existing items translate down 1 step, a path merges from fix into main branch [wait, actually dev branch], one commit on dev branch at coordinate 4,1.", s => {
     translateDown(s);
-    addCommit(s, 'dev4', 'develop', 4, 1);
+    addCommit(s, 'dev4', 'develop', 5, 1);
     addPath(s, 'dev4', 'dev3', 'develop');
     addPath(s, 'dev4', 'hotfix1', 'fix');
 }));
@@ -202,7 +225,7 @@ function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-function getPathD(from, to) {
+function getPathD(from, to, square = false) {
     const startX = from.x * config.cellW;
     const startY = from.y * config.cellH;
     let endX = to.x * config.cellW;
@@ -211,6 +234,10 @@ function getPathD(from, to) {
     // Fix for SVG filters vanishing on 0-width bounding boxes (WebKit bug)
     if (startX === endX) {
         endX += 0.01;
+    }
+
+    if (square) {
+        return `M ${startX} ${startY} L ${startX} ${endY} L ${endX} ${endY}`;
     }
 
     const c1x = startX;
@@ -316,7 +343,7 @@ function updatePositions(commits, paths, tags, state) {
         let pathEl = document.getElementById(p.id);
         const fromNode = pathNodesMap.get(p.from);
         const toNode = pathNodesMap.get(p.to);
-        pathEl.setAttribute('d', getPathD(fromNode, toNode));
+        pathEl.setAttribute('d', getPathD(fromNode, toNode, p.square));
     });
 
     commits.forEach(c => {
@@ -342,7 +369,7 @@ function createNewItems(commits, paths, tags, state) {
         pathEl.setAttribute('class', 'branch-line');
         pathEl.setAttribute('stroke', p.color);
         pathEl.setAttribute('filter', 'url(#glow-path)');
-        const d = getPathD(pathNodesMap.get(p.from), pathNodesMap.get(p.to));
+        const d = getPathD(pathNodesMap.get(p.from), pathNodesMap.get(p.to), p.square);
         pathEl.setAttribute('d', d);
         pathsLayer.appendChild(pathEl);
 
@@ -364,6 +391,7 @@ function createNewItems(commits, paths, tags, state) {
         circleEl.setAttribute('cx', c.x * config.cellW);
         circleEl.setAttribute('cy', c.y * config.cellH);
         circleEl.style.opacity = '0';
+        if (c.invisible) circleEl.setAttribute('data-invisible', 'true');
         commitsLayer.appendChild(circleEl);
     });
 
@@ -397,14 +425,14 @@ function createNewItems(commits, paths, tags, state) {
 function renderExtras(boxes = [], arrows = [], commits = []) {
     const layer = document.getElementById('boxes-layer');
     if (!layer) return;
-    
+
     if (boxes.length === 0 && arrows.length === 0) {
         layer.style.opacity = '0';
         return;
     }
-    
+
     layer.style.opacity = '1';
-    
+
     let boxMap = new Map();
     boxes.forEach(b => {
         let cx = b.x * config.cellW;
@@ -417,10 +445,10 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
             let maxX = Math.max(...commits.map(c => c.x));
             let minY = Math.min(...commits.map(c => c.y));
             let maxY = Math.max(1, Math.max(...commits.map(c => c.y)));
-            
+
             let topY = minY * config.cellH - 60;
             let bottomY = (maxY + 1) * config.cellH + 50;
-            
+
             cx = ((minX + maxX) / 2) * config.cellW;
             cy = (topY + bottomY) / 2;
             w = (maxX - minX) * config.cellW + 140;
@@ -428,7 +456,7 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
         }
 
         boxMap.set(b.id, { cx, cy, w, h });
-        
+
         let rectId = `box-rect-${b.id}`;
         let rect = document.getElementById(rectId);
         if (!rect) {
@@ -439,11 +467,11 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
             rect.style.transition = 'x 0.6s, y 0.6s, width 0.6s, height 0.6s';
             layer.appendChild(rect);
         }
-        rect.setAttribute('x', cx - w/2);
-        rect.setAttribute('y', cy - h/2);
+        rect.setAttribute('x', cx - w / 2);
+        rect.setAttribute('y', cy - h / 2);
         rect.setAttribute('width', w);
         rect.setAttribute('height', h);
-        
+
         let textId = `box-text-${b.id}`;
         let text = document.getElementById(textId);
         if (!text) {
@@ -454,21 +482,15 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
             layer.appendChild(text);
         }
         text.setAttribute('x', cx);
-        text.setAttribute('y', cy + h/2 + 20);
+        text.setAttribute('y', cy + h / 2 + 20);
         text.textContent = b.label;
     });
-    
+
     arrows.forEach(a => {
         let b1 = boxMap.get(a.from);
         let b2 = boxMap.get(a.to);
         if (!b1 || !b2) return;
-        
-        const sx = b1.cx + b1.w / 2;
-        const sy = b1.cy; 
-        const ex = b2.cx - b2.w / 2 - 8;
-        const fixedSy = a.from === 'upstream' ? b1.cy : 1 * config.cellH;
-        const fixedEy = 1 * config.cellH;
-        
+
         let pathId = `arrow-path-${a.id}`;
         let path = document.getElementById(pathId);
         if (!path) {
@@ -478,8 +500,51 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
             path.style.transition = 'd 0.6s';
             layer.appendChild(path);
         }
-        path.setAttribute('d', `M ${sx} ${fixedSy} L ${ex} ${fixedEy}`);
-        
+
+        let sx, sy, ex, ey, d;
+        let tx, ty;
+
+        if (a.curved) {
+            if (a.from === 'upstream') {
+                sx = b1.cx + b1.w / 2;
+                sy = b1.cy - b1.h / 2 + 10;
+                ex = b2.cx;
+                ey = b2.cy - b2.h / 2 - 6;
+                d = `M ${sx} ${sy} C ${sx + 100} ${sy}, ${ex} ${ey - 100}, ${ex} ${ey}`;
+                tx = (sx + ex) / 2; ty = (sy + ey) / 2 - 30;
+            } else if (a.from === 'origin') {
+                sx = b1.cx + b1.w / 2;
+                sy = b1.cy - b1.h / 2 + 10;
+                ex = b2.cx - b2.w / 2 - 6;
+                ey = b2.cy - b2.h / 2 + 20;
+                d = `M ${sx} ${sy} C ${sx + 50} ${sy}, ${ex - 50} ${ey}, ${ex} ${ey}`;
+                tx = (sx + ex) / 2; ty = (sy + ey) / 2 - 20;
+            }
+        } else {
+            sx = b1.cx + b1.w / 2;
+            sy = b1.cy;
+            ex = b2.cx - b2.w / 2 - 8;
+            const fixedSy = a.from === 'upstream' ? b1.cy : 1 * config.cellH;
+            const fixedEy = 1 * config.cellH;
+            d = `M ${sx} ${fixedSy} L ${ex} ${fixedEy}`;
+            tx = (sx + ex) / 2; ty = fixedSy - 10;
+        }
+
+        path.setAttribute('d', d);
+
+        if (a.dashed) {
+            path.style.strokeDasharray = '6 4';
+        } else {
+            path.style.strokeDasharray = 'none';
+        }
+        if (a.double) {
+            path.setAttribute('marker-start', 'url(#arrowhead-reverse)');
+            path.setAttribute('marker-end', 'url(#arrowhead)');
+        } else {
+            path.removeAttribute('marker-start');
+            path.setAttribute('marker-end', 'url(#arrowhead)');
+        }
+
         let textId = `arrow-text-${a.id}`;
         let text = document.getElementById(textId);
         if (!text) {
@@ -489,8 +554,8 @@ function renderExtras(boxes = [], arrows = [], commits = []) {
             text.style.transition = 'x 0.6s, y 0.6s';
             layer.appendChild(text);
         }
-        text.setAttribute('x', (sx + ex)/2);
-        text.setAttribute('y', fixedSy - 10);
+        text.setAttribute('x', tx);
+        text.setAttribute('y', ty);
         text.textContent = a.label;
     });
 
@@ -554,6 +619,7 @@ async function goToStep(newIndex) {
 
         // Step 3: Show new commits and tags
         diff.addedC.forEach(c => {
+            if (c.invisible) return;
             const el = document.getElementById(`circle-${c.id}`);
             if (el) el.style.opacity = '1';
         });
@@ -567,6 +633,7 @@ async function goToStep(newIndex) {
         // Backward
         // Step 1: Hide removed commits and tags
         diff.removedC.forEach(c => {
+            if (c.invisible) return;
             const el = document.getElementById(`circle-${c.id}`);
             if (el) el.style.opacity = '0';
         });
