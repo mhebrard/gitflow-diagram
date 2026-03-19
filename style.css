@@ -46,7 +46,7 @@ body {
 
 /* Panel Styles */
 .panel {
-    width: 380px;
+    width: 33.33vw;
     min-width: 380px;
     background-color: var(--bg-panel);
     border-right: 1px solid var(--border-color);
@@ -200,7 +200,7 @@ header .subtitle {
     flex-grow: 1;
     position: relative;
     background: radial-gradient(circle at center, #252836 0%, #1C1E26 100%);
-    overflow: hidden;
+    overflow: auto;
 }
 
 /* SVG Styles */

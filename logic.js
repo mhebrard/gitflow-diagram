@@ -38,7 +38,7 @@ const translateRight = (s, branches) => s.commits.forEach(c => {
     if (branches.includes(c.branch)) c.x += 1;
 });
 const addCommit = (s, id, branch, x, y) => {
-    const newCommit = { id, branch, x, y };
+    const newCommit = { id, branch, x: x + 6, y };
     s.commits.push(newCommit);
     return newCommit;
 };
@@ -70,23 +70,28 @@ stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 1: Project
     <li>Add a .gitignore</li>
     <li>Add a licence</li>
     <li>Click on <code>Create repository</code></li>
-</ul>`,
+</ul>
+<h3 class="step-subheading">Clone</h3>
+<p>Once the project is created, clone it on your local machine using the SSH link:</p>
+<pre style="background: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 4px; margin-top: 10px; overflow-x: auto; color: var(--text-primary);"><code style="background: none; padding: 0;">git clone git@github.com:YourOrg/TheProject.git
+cd TheProject</code></pre>`,
     s => {
         s.boxes = [
             { id: 'upstream', label: 'upstream', x: 1, y: 1 },
-            { id: 'origin', label: 'origin', x: 4, y: 1 }
+            { id: 'origin', label: 'origin', x: 4, y: 1 },
+            { id: 'local', label: 'local', x: 7, y: 1 }
         ];
         s.arrows = [
-            { id: 'fork-arrow', from: 'upstream', to: 'origin', label: 'Fork' }
+            { id: 'fork-arrow', from: 'upstream', to: 'origin', label: 'Fork' },
+            { id: 'clone-arrow', from: 'origin', to: 'local', label: 'Clone' }
         ];
     }
 ));
 
-stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 2: Main Branch",
-    "Every Gitflow project starts with a repository and a first commit on the main branch. This branch has an infinite lifetime. It always reflects the stable state of the application.",
+stepsData.push(createNextState(stepsData[stepsData.length - 1], "Step 2: The Main Branch",
+    `<p>In version control, a "commit" is a save point; it records the current state of the project. A "branch" is a separate timeline that maintains commit history.</p>
+<p>The <code>main</code> branch has an infinite lifetime and represents the stable version of your project.</p>`,
     s => {
-        s.boxes = [];
-        s.arrows = [];
         addCommit(s, 'main1', 'main', 1, 1);
     }
 ));
@@ -389,65 +394,117 @@ function createNewItems(commits, paths, tags, state) {
     });
 }
 
-function renderExtras(boxes = [], arrows = []) {
+function renderExtras(boxes = [], arrows = [], commits = []) {
     const layer = document.getElementById('boxes-layer');
     if (!layer) return;
-
+    
     if (boxes.length === 0 && arrows.length === 0) {
         layer.style.opacity = '0';
-        setTimeout(() => layer.innerHTML = '', 600);
         return;
     }
-
+    
     layer.style.opacity = '1';
-    layer.innerHTML = '';
-
+    
+    let boxMap = new Map();
     boxes.forEach(b => {
-        const cx = b.x * config.cellW;
-        const cy = b.y * config.cellH;
-        const w = 120;
-        const h = 80;
+        let cx = b.x * config.cellW;
+        let cy = b.y * config.cellH;
+        let w = 120;
+        let h = 80;
 
-        let rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-        rect.setAttribute('class', 'diagram-box');
-        rect.setAttribute('x', cx - w / 2);
-        rect.setAttribute('y', cy - h / 2);
+        if (b.id === 'local' && commits.length > 0) {
+            let minX = Math.min(...commits.map(c => c.x));
+            let maxX = Math.max(...commits.map(c => c.x));
+            let minY = Math.min(...commits.map(c => c.y));
+            let maxY = Math.max(1, Math.max(...commits.map(c => c.y)));
+            
+            let topY = minY * config.cellH - 60;
+            let bottomY = (maxY + 1) * config.cellH + 50;
+            
+            cx = ((minX + maxX) / 2) * config.cellW;
+            cy = (topY + bottomY) / 2;
+            w = (maxX - minX) * config.cellW + 140;
+            h = bottomY - topY;
+        }
+
+        boxMap.set(b.id, { cx, cy, w, h });
+        
+        let rectId = `box-rect-${b.id}`;
+        let rect = document.getElementById(rectId);
+        if (!rect) {
+            rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute('id', rectId);
+            rect.setAttribute('class', 'diagram-box');
+            rect.setAttribute('rx', 8);
+            rect.style.transition = 'x 0.6s, y 0.6s, width 0.6s, height 0.6s';
+            layer.appendChild(rect);
+        }
+        rect.setAttribute('x', cx - w/2);
+        rect.setAttribute('y', cy - h/2);
         rect.setAttribute('width', w);
         rect.setAttribute('height', h);
-        rect.setAttribute('rx', 8);
-
-        let text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute('class', 'box-label');
+        
+        let textId = `box-text-${b.id}`;
+        let text = document.getElementById(textId);
+        if (!text) {
+            text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute('id', textId);
+            text.setAttribute('class', 'box-label');
+            text.style.transition = 'x 0.6s, y 0.6s';
+            layer.appendChild(text);
+        }
         text.setAttribute('x', cx);
-        text.setAttribute('y', cy + 5);
+        text.setAttribute('y', cy + h/2 + 20);
         text.textContent = b.label;
-
-        layer.appendChild(rect);
-        layer.appendChild(text);
+    });
+    
+    arrows.forEach(a => {
+        let b1 = boxMap.get(a.from);
+        let b2 = boxMap.get(a.to);
+        if (!b1 || !b2) return;
+        
+        const sx = b1.cx + b1.w / 2;
+        const sy = b1.cy; 
+        const ex = b2.cx - b2.w / 2 - 8;
+        const fixedSy = a.from === 'upstream' ? b1.cy : 1 * config.cellH;
+        const fixedEy = 1 * config.cellH;
+        
+        let pathId = `arrow-path-${a.id}`;
+        let path = document.getElementById(pathId);
+        if (!path) {
+            path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute('id', pathId);
+            path.setAttribute('class', 'diagram-arrow');
+            path.style.transition = 'd 0.6s';
+            layer.appendChild(path);
+        }
+        path.setAttribute('d', `M ${sx} ${fixedSy} L ${ex} ${fixedEy}`);
+        
+        let textId = `arrow-text-${a.id}`;
+        let text = document.getElementById(textId);
+        if (!text) {
+            text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute('id', textId);
+            text.setAttribute('class', 'arrow-label');
+            text.style.transition = 'x 0.6s, y 0.6s';
+            layer.appendChild(text);
+        }
+        text.setAttribute('x', (sx + ex)/2);
+        text.setAttribute('y', fixedSy - 10);
+        text.textContent = a.label;
     });
 
-    arrows.forEach(a => {
-        let b1 = boxes.find(bx => bx.id === a.from);
-        let b2 = boxes.find(bx => bx.id === a.to);
-        if (!b1 || !b2) return;
-
-        const sx = b1.x * config.cellW + 60; // right edge of b1
-        const sy = b1.y * config.cellH;
-        const ex = b2.x * config.cellW - 60 - 8; // left edge of b2 minus arrow head size
-        const ey = b2.y * config.cellH;
-
-        let path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute('class', 'diagram-arrow');
-        path.setAttribute('d', `M ${sx} ${sy} L ${ex} ${ey}`);
-
-        let text = document.createElementNS("http://www.w3.org/2000/svg", "text");
-        text.setAttribute('class', 'arrow-label');
-        text.setAttribute('x', (sx + ex) / 2);
-        text.setAttribute('y', sy - 10);
-        text.textContent = a.label;
-
-        layer.appendChild(path);
-        layer.appendChild(text);
+    let boxIds = new Set(boxes.map(b => b.id));
+    let arrowIds = new Set(arrows.map(a => a.id));
+    Array.from(layer.children).forEach(el => {
+        if (el.tagName === 'rect' || (el.tagName === 'text' && el.id && el.id.startsWith('box-'))) {
+            let id = el.id.replace('box-rect-', '').replace('box-text-', '');
+            if (!boxIds.has(id)) el.remove();
+        }
+        if (el.tagName === 'path' || (el.tagName === 'text' && el.id && el.id.startsWith('arrow-'))) {
+            let id = el.id.replace('arrow-path-', '').replace('arrow-text-', '');
+            if (!arrowIds.has(id)) el.remove();
+        }
     });
 }
 
@@ -467,7 +524,7 @@ async function goToStep(newIndex) {
     currentStepEl.textContent = newIndex;
 
     updateGuidelines(newState);
-    renderExtras(newState.boxes, newState.arrows);
+    renderExtras(newState.boxes, newState.arrows, newState.commits);
     const diff = computeDiff(oldState, newState);
 
     if (isForward) {
